@@ -318,11 +318,14 @@ export const scenarios = {
     win.hide();
     const main = goose.overlays.get(screen.getPrimaryDisplay().id);
     const b = main.display.bounds;
-    const tag = () => click(main.win, `(() => { const t = document.getElementById('tag'); const r = t.getBoundingClientRect(); return [getComputedStyle(t).visibility, t.textContent, r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight - 40].join('|'); })()`);
-    for (const [i, x, y, name] of [[0, 700, 600, 'Geraldine'], [1, 1000, 1030, '<i>Bo</i>'], [0, 60, 300, 'Geraldine']]) {
-      put(goose, 1 - i, b.x + 1600, b.y + 500);
+    // Keep every spot on the screen: GitHub's Mac has a small one.
+    const area = main.display.workArea;
+    const floor = area.y + area.height - b.y;
+    const tag = () => click(main.win, `(() => { const t = document.getElementById('tag'); const r = t.getBoundingClientRect(); return [getComputedStyle(t).visibility, t.textContent, r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= ${floor}].join('|'); })()`);
+    for (const [i, x, y, name] of [[0, 700, 600, 'Geraldine'], [1, 800, floor - 14, '<i>Bo</i>'], [1, 800, floor - 45, '<i>Bo</i>'], [0, 60, 300, 'Geraldine']]) {
+      put(goose, 1 - i, b.x + 400, b.y + 450);
       put(goose, i, b.x + x, b.y + y);
-      Object.assign(cursor, { x: b.x + 1300, y: b.y + 100 });
+      Object.assign(cursor, { x: b.x + 600, y: b.y + 100 });
       await wait(120);
       expect((await tag()).startsWith('hidden'), 'no name showing until you point at a bird');
       for (let k = 6; k >= 0; k -= 1) {

@@ -13,7 +13,7 @@ const TAU = Math.PI * 2;
 const PRINT_LIFE = 7;
 const MAX_PRINTS = 90;
 
-let config = { flock: [], pictures: [], size: 1, origin: { x: 0, y: 0 } };
+let config = { flock: [], pictures: [], size: 1, origin: { x: 0, y: 0 }, floor: Infinity };
 const actors = new Map(); // id -> { actor, el, from, to }
 let frame = null;
 let running = false;
@@ -81,8 +81,9 @@ function nameTag() {
   const w = tagEl.offsetWidth;
   const feet = a.shown.y - config.origin.y;
   const x = Math.min(window.innerWidth - w - 8, Math.max(8, a.shown.x - config.origin.x - w / 2));
-  // Below its feet, unless that would be off the screen or behind the taskbar.
-  const y = feet + 90 > window.innerHeight ? feet - (tall + 14) * config.size - 34 : feet + 16 * config.size + 4;
+  // Below its feet, unless that would be off the screen or behind the taskbar or Dock.
+  const below = feet + 16 * config.size + 4;
+  const y = below + tagEl.offsetHeight + 8 > config.floor ? feet - (tall + 14) * config.size - 34 : below;
   tagEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
 }
 

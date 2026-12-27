@@ -175,7 +175,8 @@ export class LooseGoose {
     const flock = [...this.settings.flock, ...(this.leaving ?? []).filter((b) => !this.settings.flock.some((c) => c.id === b.id))];
     overlay.win.webContents.send('overlay:config', {
       flock, pictures: this.pictures(), size: this.settings.size,
-      origin: { x: overlay.display.bounds.x, y: overlay.display.bounds.y }, crumbs: this.sim.crumbs,
+      origin: { x: overlay.display.bounds.x, y: overlay.display.bounds.y },
+      floor: overlay.display.workArea.y + overlay.display.workArea.height - overlay.display.bounds.y, crumbs: this.sim.crumbs,
     });
   }
 
