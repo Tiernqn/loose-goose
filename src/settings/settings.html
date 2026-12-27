@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+<title>Loose Goose</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<section class="stage" aria-label="Your flock">
+  <div class="scenery" aria-hidden="true"><div class="tufts"></div><div class="road"></div><div class="tufts near"></div></div>
+  <div class="sign">
+    <img src="../assets/icon.png" alt="" width="118" height="118">
+    <h1 id="plaque">1 bird loose</h1>
+  </div>
+  <button class="star" id="star" aria-label="Hear this bird"></button>
+  <div class="flock">
+    <fieldset id="slots"><legend>Your flock</legend></fieldset>
+    <div class="flock-actions">
+      <button class="plain" id="remove">Remove bird</button>
+      <button class="main" id="bread">Throw some bread</button>
+    </div>
+  </div>
+</section>
+
+<main>
+  <fieldset class="group" id="species"><legend>Bird</legend></fieldset>
+
+  <div id="looks">
+    <fieldset class="group" id="style"><legend>Style</legend><div class="tiles three"></div></fieldset>
+    <button class="link" id="match" hidden>Use this style for every bird</button>
+    <fieldset class="group" id="outfit"><legend>Outfit</legend><div class="tiles"></div></fieldset>
+  </div>
+
+  <div id="picture" hidden>
+    <fieldset class="group"><legend>This picture</legend>
+      <p class="note">Pictures keep their own look, so styles and outfits don’t apply.</p>
+      <div class="row">
+        <span id="faces-label">Which way is it facing?</span>
+        <span class="switcher" role="radiogroup" aria-labelledby="faces-label">
+          <label><input type="radio" name="faces" value="left"><span>Left</span></label>
+          <label><input type="radio" name="faces" value="right"><span>Right</span></label>
+        </span>
+      </div>
+      <button class="plain" id="delete-picture">Delete this picture</button>
+    </fieldset>
+  </div>
+
+  <fieldset class="group" id="habits"><legend>Around the desktop</legend>
+    <div class="row"><label for="size">Size</label><input type="range" id="size" min="0.6" max="1.8" step="0.1"></div>
+    <div class="row"><label for="sound">Honks and quacks<small>Mostly when you click one.</small></label><input type="checkbox" class="toggle" id="sound"></div>
+    <div class="row" id="volume-row"><label for="volume">Volume</label><input type="range" id="volume" min="0.05" max="1" step="0.05"></div>
+    <div class="row"><label for="chase">Chase my cursor now and then<small>They always stop short of it.</small></label><input type="checkbox" class="toggle" id="chase"></div>
+    <div class="row"><label for="footprints">Leave footprints<small>These fade after a few seconds.</small></label><input type="checkbox" class="toggle" id="footprints"></div>
+    <div class="row" id="login-row"><label for="login">Open when I log in</label><input type="checkbox" class="toggle" id="login"></div>
+  </fieldset>
+  <p class="note foot">Birds clear off a screen when something goes fullscreen on it, and nap when you’ve been away for three minutes. Close this window and they’ll keep walking. <span id="where"></span></p>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="settings.js"></script>
+</body>
+</html>

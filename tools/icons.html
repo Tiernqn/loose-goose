@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { Animator } from '../src/render/animator.js';
+import { drawBird } from '../src/render/draw.js';
+const canvas = (n) => Object.assign(document.createElement('canvas'), { width: n, height: n });
+function goose(x, { species = 'farm', heading = 0.3, zoom, at, mode = 'walk', phase = 0.12 }) {
+  const an = new Animator(3);
+  const state = { mode, t: 0.3, speed: 60, phase, heading, z: 0, look: [0, 0] };
+  let pose; for (let i = 0; i < 90; i++) pose = an.update(species, 'bold', state, 1 / 60);
+  x.save(); x.setTransform(zoom, 0, 0, zoom, at[0], at[1]);
+  drawBird(x, { species, outfit: 'none', style: 'bold', pose, scale: zoom }); x.restore();
+}
+// A goose-crossing sign.
+window.sign = (n) => {
+  const c = canvas(n), x = c.getContext('2d'), k = n / 1024;
+  const diamond = (half, r, fill) => { x.save(); x.translate(n / 2, n / 2); x.rotate(Math.PI / 4); x.beginPath(); x.roundRect(-half * k, -half * k, half * 2 * k, half * 2 * k, r * k); x.fillStyle = fill; x.fill(); x.restore(); };
+  diamond(352, 92, '#221d2b'); diamond(330, 74, '#ffc72c'); diamond(300, 52, '#221d2b'); diamond(280, 38, '#ffc72c');
+  goose(x, { zoom: 5.15 * k, at: [492 * k, 742 * k] });
+  return c.toDataURL();
+};
+// Just the head and neck, for the tray.
+window.head = (n) => {
+  const c = canvas(n), x = c.getContext('2d'), k = n / 64;
+  goose(x, { heading: 0.02, zoom: 1.6 * k, at: [-29 * k, 149 * k], mode: 'idle' });
+  return c.toDataURL();
+};
+window.template = (n) => {
+  const big = canvas(n * 8), x = big.getContext('2d'), k = n / 8;
+  goose(x, { heading: 0.02, zoom: 1.6 * k, at: [-29 * k, 149 * k], mode: 'idle' });
+  const d = x.getImageData(0, 0, big.width, big.height);
+  for (let i = 0; i < d.data.length; i += 4) d.data[i] = d.data[i + 1] = d.data[i + 2] = 0;
+  x.putImageData(d, 0, 0);
+  x.globalCompositeOperation = 'destination-out';
+  x.beginPath(); x.arc(30.5 * k, 32.5 * k, 5 * k, 0, 7); x.fill();
+  const c = canvas(n), y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(big, 0, 0, n, n);
+  return c.toDataURL();
+};
+</script>

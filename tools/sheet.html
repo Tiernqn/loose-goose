@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff"><canvas id="c"></canvas>
+<script type="module">
+import { SPECIES, STYLES } from '../src/shared/catalog.js';
+import { Animator } from '../src/render/animator.js';
+import { drawBird, BOX } from '../src/render/draw.js';
+window.sheet = ({ cells, cols, cell = [190, 190], zoom = 1.25, bg = '#ffffff', label = true }) => {
+  const c = document.getElementById('c');
+  const rows = Math.ceil(cells.length / cols);
+  c.width = cols * cell[0]; c.height = rows * cell[1];
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height);
+  cells.forEach((q, i) => {
+    const an = new Animator(q.seed ?? 3);
+    const state = { mode: 'idle', t: 0.3, speed: 0, phase: 0, heading: 0.35, z: 0, look: [0, 0], ...q.state };
+    let pose;
+    for (let k = 0; k < 90; k++) pose = an.update(q.species, q.style, state, 1 / 60);
+    const cx = (i % cols + 0.5) * cell[0], cy = Math.floor(i / cols) * cell[1] + cell[1] * (q.base ?? 0.82);
+    x.setTransform(zoom, 0, 0, zoom, cx, cy);
+    drawBird(x, { species: q.species, outfit: q.outfit ?? 'none', style: q.style, pose, scale: zoom });
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    if (label) { x.fillStyle = '#888'; x.font = '11px sans-serif'; x.fillText(q.label ?? '', cx - cell[0] / 2 + 4, cy + cell[1] * 0.16); }
+  });
+  return [c.width, c.height];
+};
+window.ready = true;
+</script>

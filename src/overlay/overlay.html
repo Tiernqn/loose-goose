@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'">
+<title>Loose Goose</title>
+<style>
+  @font-face { font-family: "Overpass Variable"; src: url("../assets/fonts/overpass-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; cursor: default; }
+  body.hover { cursor: grab; }
+  body.holding { cursor: grabbing; }
+  #ground, #birds { position: absolute; inset: 0; }
+  #birds canvas { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+  .print, .crumb, .puff { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .crumb i { display: block; animation: fall .5s cubic-bezier(.4, 0, .9, .6) both, bounce .24s .5s ease-out; }
+  @keyframes fall { from { translate: 0 -190px; rotate: -200deg; opacity: 0; } 25% { opacity: 1; } }
+  @keyframes bounce { 45% { translate: 0 -11px; } }
+  .puff i { display: block; width: 14px; height: 9px; margin: -5px 0 0 -7px; border-radius: 50%; background: rgba(205, 196, 214, .85); animation: puff .5s ease-out both; }
+  @keyframes puff { to { translate: var(--dx) -7px; scale: 1.7; opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="ground"></div>
+<div id="birds"></div>
+<script type="module" src="overlay.js"></script>
+</body>
+</html>

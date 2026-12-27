@@ -1,0 +1,45 @@
+appId: com.loosegoose.app
+productName: Loose Goose
+copyright: Loose Goose
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**
+  - package.json
+  - "!node_modules/koffi/{doc,vendor}/**"
+  - "!node_modules/koffi/**/*.{cc,hh,h,cpp,S,asm}"
+electronLanguages: [en-US]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  artifactName: Loose-Goose-Windows.${ext}
+
+mac:
+  target: [{ target: dmg, arch: [arm64, x64] }]
+  icon: build/icon.png
+  category: public.app-category.entertainment
+  # "-" signs the app without a paid Apple certificate. Apple silicon Macs refuse
+  # to run apps with no signature at all.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  artifactName: Loose-Goose-Mac-${arch}.${ext}
+  extendInfo:
+    LSUIElement: true # menu bar only, no Dock icon
+  files:
+    - "!node_modules/koffi/**" # Windows only
+    - "!node_modules/@koromix/**"
+dmg:
+  title: Loose Goose
