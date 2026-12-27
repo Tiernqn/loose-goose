@@ -30,6 +30,8 @@ export class Actor {
   }
 
   configure(bird, { size, ratio, pictures = [] }) {
+    const gone = isPicture(bird.species) && !pictures.some((p) => p.id === pictureId(bird.species));
+    if (gone) bird = { ...bird, species: 'farm', outfit: 'none' }; // its picture was just deleted
     const pixel = !isPicture(bird.species) && STYLES[bird.style].pixel;
     this.bird = bird;
     this.picture = isPicture(bird.species) ? pictures.find((p) => p.id === pictureId(bird.species)) : null;

@@ -1,6 +1,7 @@
 // One of these runs per screen, in a see-through window. It is told where the
 // birds are and draws the ones on its screen.
 
+import { isPicture, pictureId, traits } from '../shared/catalog.js';
 import { BOX } from '../render/draw.js';
 import { Actor, loadPictures } from '../render/actor.js';
 import { play } from '../render/sounds.js';
@@ -17,6 +18,7 @@ const actors = new Map(); // id -> { actor, el, from, to }
 let frame = null;
 let running = false;
 let lastPaint = 0;
+let pointedAt = null; // the bird under the mouse
 
 goose.on('config', (next) => {
   config = next;
@@ -55,7 +57,9 @@ goose.on('frame', (next) => {
     a.el.remove();
     actors.delete(id);
   }
-  document.body.classList.toggle('hover', next.hover);
+  pointedAt = next.hover;
+  document.body.classList.toggle('hover', Boolean(next.hover));
+  if (!actors.size) nameTag();
   document.body.classList.toggle('holding', next.holding);
   if (actors.size && !running) {
     running = true;
@@ -63,6 +67,24 @@ goose.on('frame', (next) => {
     requestAnimationFrame(paint);
   }
 });
+
+/** A little sign with the bird's name, shown while you point at it. */
+const tagEl = document.getElementById('tag');
+function nameTag() {
+  const a = actors.get(pointedAt);
+  const bird = a && config.flock.find((b) => b.id === pointedAt);
+  tagEl.classList.toggle('on', Boolean(bird?.name));
+  if (!bird?.name) return;
+  if (tagEl.textContent !== bird.name) tagEl.textContent = bird.name;
+  const picture = isPicture(bird.species) && config.pictures.find((p) => p.id === pictureId(bird.species));
+  const { tall } = traits(bird.species, picture?.aspect ?? 1);
+  const w = tagEl.offsetWidth;
+  const feet = a.shown.y - config.origin.y;
+  const x = Math.min(window.innerWidth - w - 8, Math.max(8, a.shown.x - config.origin.x - w / 2));
+  // Below its feet, unless that would be off the screen or behind the taskbar.
+  const y = feet + 90 > window.innerHeight ? feet - (tall + 14) * config.size - 34 : feet + 16 * config.size + 4;
+  tagEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
 
 function between(a, b, t) {
   let turn = (b.heading - a.heading) % TAU;
@@ -100,6 +122,7 @@ function paint(now) {
       a.el.style.zIndex = z;
     }
   }
+  nameTag();
 }
 
 // ----------------------------------------------------------- on the ground
@@ -188,7 +211,7 @@ window.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   pressed = true;
   document.body.setPointerCapture(e.pointerId);
-  goose.send('press');
+  goose.send('press', { x: config.origin.x + e.clientX, y: config.origin.y + e.clientY });
 });
 const letGo = () => {
   if (!pressed) return;

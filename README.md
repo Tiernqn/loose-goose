@@ -4,6 +4,8 @@ Cartoon geese and ducks that wander around your desktop. Pick them up, feed them
 
 ## Installing
 
+Get the newest files from the [Releases page](https://github.com/Tiernqn/loose-goose/releases/latest). To update, install the new one over the old one. Your birds and settings are kept.
+
 Loose Goose is a hobby project without a paid developer certificate, so your computer will warn you the first time you open it. Only continue if you got the file from someone you trust.
 
 ### Windows
@@ -28,6 +30,8 @@ To remove it: quit it from the menu bar, then drag it from Applications to the B
 
 - **Click** a bird to pat it. Pat it too much and it gets cross.
 - **Drag** a bird to pick it up, and let go to drop it.
+- **Point** at a bird to see its name. Give it one in the settings window.
+- **Use your own picture** as a bird: choose **Add a picture** in the settings window. Cut-outs with a see-through background look best.
 - **Right-click** a bird, or use the goose icon, for bread, settings, hiding the birds and quitting.
 - Birds leave a screen when something goes fullscreen on it, and nap when you've been away for three minutes.
 

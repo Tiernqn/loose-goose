@@ -270,3 +270,59 @@ test('a strolling bird walks round a resting cursor, not through it', () => {
     assert.ok(Math.hypot(b.x - 1500, b.y - 700) < 12, 'and still gets where it was going');
   }
 });
+
+test('a picture can be grabbed anywhere on it, whatever its shape or size', () => {
+  for (const size of [0.6, 1, 1.8]) {
+    for (const aspect of [0.2, 0.5, 1, 1.2, 3, 6]) {
+      const sim = make({ birds: [{ id: 'p', species: 'picture:x', aspect }], settings: { size } });
+      const b = place(sim, 700, 700);
+      const { wide, tall } = b.traits.box;
+      for (const fx of [-0.5, 0, 0.5]) {
+        for (const fy of [0, 0.5, 1]) {
+          assert.ok(sim.touches(b, 700 + fx * wide * size, 700 - fy * tall * size), `${aspect} at ${size}: ${fx},${fy}`);
+        }
+      }
+      assert.equal(sim.touches(b, 700 + (wide / 2 + 20) * size + 12, 700 - (tall / 2) * size), false, 'but not beside it');
+    }
+  }
+});
+
+test('pictures keep clear of a resting cursor too', () => {
+  for (const aspect of [0.4, 1.2, 4]) {
+    const sim = make({ displays: [MAIN], birds: [{ id: 'p', species: 'picture:x', aspect }] });
+    const b = place(sim, 400, 700);
+    const cursor = { x: 960, y: 660 };
+    run(sim, 1, null, { cursor });
+    sim.walkTo(b, { x: 1500, y: 700 }, MAIN, { pace: 70 });
+    assert.ok(until(sim, 40, (s) => {
+      assert.equal(s.touches(b, cursor.x, cursor.y), false, `picture shaped ${aspect} covered the cursor`);
+      return b.mode === 'idle';
+    }, { cursor }));
+  }
+});
+
+test('a bird is still picked up when a quick hand has already moved past it', () => {
+  const sim = make({ birds: [{ id: 'p', species: 'picture:x', aspect: 0.3 }], settings: { size: 0.6 } });
+  const b = place(sim, 700, 700);
+  run(sim, 0.1, null, { cursor: { x: 640, y: 690 } });
+  run(sim, 0.05, null, { cursor: { x: 700, y: 690 } });
+  assert.equal(sim.hovered, b);
+  run(sim, 0.04, null, { cursor: { x: 760, y: 690 } }); // gone before the press is heard
+  assert.equal(sim.hovered, null);
+  assert.equal(sim.press({ x: 700, y: 690 }), true);
+  run(sim, 0.3, null, { cursor: { x: 900, y: 600 } });
+  assert.equal(b.mode, 'held');
+  assert.ok(Math.abs(b.x - 900) < 30, 'and it follows the mouse');
+  sim.release();
+  assert.equal(b.mode, 'fall');
+  assert.equal(sim.press({ x: b.x, y: b.y - (b.z * 0.81 + 20) * 0.6 }), true, 'it can be caught again on the way down');
+  run(sim, 0.1, null, { cursor: { x: 900, y: 600 } });
+  assert.equal(b.mode, 'held');
+});
+
+test('a press on empty desktop picks nothing up', () => {
+  const sim = make({ birds: [{ id: 'p', species: 'picture:x', aspect: 1 }] });
+  place(sim, 700, 700);
+  run(sim, 1, null, { cursor: { x: 200, y: 200 } });
+  assert.equal(sim.press({ x: 200, y: 200 }), false);
+});

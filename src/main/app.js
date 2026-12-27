@@ -3,7 +3,7 @@
 
 import { BrowserWindow, Menu, Tray, app, dialog, ipcMain, nativeImage, nativeTheme, powerMonitor, screen } from 'electron';
 import path from 'node:path';
-import { MAX_BIRDS } from '../shared/catalog.js';
+import { MAX_BIRDS, isPicture, pictureId } from '../shared/catalog.js';
 import { createFullscreenWatcher } from './fullscreen.js';
 import { PictureShelf } from './pictures.js';
 import { SettingsStore } from './settings.js';
@@ -17,6 +17,9 @@ export class LooseGoose {
   constructor() {
     this.store = new SettingsStore(app.getPath('userData'));
     this.shelf = new PictureShelf(app.getPath('userData'));
+    if (this.settings.pictures.some((p) => !p.aspect)) {
+      this.store.update({ pictures: this.settings.pictures.map((p) => ({ ...p, aspect: p.aspect ?? this.shelf.aspect(p.id) })) });
+    }
     this.overlays = new Map(); // display id -> { win, ready, live, hidden, busy }
     this.blocked = new Set();
     this.hidden = false;
@@ -24,11 +27,19 @@ export class LooseGoose {
     this.idle = 0;
     this.last = performance.now();
     this.sim = new Simulation({ settings: this.simSettings() });
-    this.sim.setFlock(this.settings.flock);
+    this.sim.setFlock(this.flock());
   }
 
   get settings() {
     return this.store.value;
+  }
+
+  /** The flock, with the shape of any picture so it can be grabbed by its edges. */
+  flock() {
+    return this.settings.flock.map((b) => {
+      if (!isPicture(b.species)) return b;
+      return { ...b, aspect: this.settings.pictures.find((p) => p.id === pictureId(b.species))?.aspect ?? 1 };
+    });
   }
 
   simSettings() {
@@ -213,7 +224,7 @@ export class LooseGoose {
         o.win.hide();
       }
       if (here.length || o.had) {
-        o.win.webContents.send('overlay:frame', { birds: here, hover: Boolean(hovered), holding });
+        o.win.webContents.send('overlay:frame', { birds: here, hover: hovered?.id ?? null, holding });
         o.had = here.length > 0;
       }
       // The window the drag began in keeps the mouse until it ends.
@@ -265,7 +276,14 @@ export class LooseGoose {
       o.ready = true;
       this.configure(o);
     });
-    on('press', () => this.sim.press());
+    on('press', (o, at) => {
+      const point = Number.isFinite(at?.x) && Number.isFinite(at?.y) ? { x: at.x, y: at.y } : undefined;
+      // Keep the mouse for the whole drag, even if it has already slipped off the bird.
+      if (this.sim.press(point) && !o.live) {
+        o.live = true;
+        o.win.setIgnoreMouseEvents(false);
+      }
+    });
     on('release', () => this.sim.release());
     on('menu', (o) => {
       // Going through the tray lets Windows close the menu when you click away.
@@ -321,7 +339,7 @@ export class LooseGoose {
     this.store.update(patch);
     this.leaving = [...(this.leaving ?? []), ...before].filter((b, i, all) => !this.settings.flock.some((c) => c.id === b.id) && all.findIndex((c) => c.id === b.id) === i).slice(-MAX_BIRDS);
     this.sim.setSettings(this.simSettings());
-    this.sim.setFlock(this.settings.flock);
+    this.sim.setFlock(this.flock());
     for (const o of this.overlays.values()) this.configure(o);
     this.refreshTray();
     return this.describe();
@@ -343,7 +361,7 @@ export class LooseGoose {
     } else {
       // Everyone walks back in from the edge.
       this.sim.birds = [];
-      this.sim.setFlock(this.settings.flock);
+      this.sim.setFlock(this.flock());
       this.last = performance.now();
     }
     this.refreshTray();

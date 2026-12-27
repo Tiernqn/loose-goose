@@ -2,10 +2,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { MAX_BIRDS, OUTFITS, SPECIES, STYLES, isPicture, pictureId } from '../shared/catalog.js';
+import { MAX_BIRDS, MAX_NAME, OUTFITS, SPECIES, STYLES, isPicture, pictureId } from '../shared/catalog.js';
 
 export const DEFAULTS = Object.freeze({
-  flock: [{ id: 'first', species: 'farm', style: 'bold', outfit: 'none' }],
+  flock: [{ id: 'first', name: '', species: 'farm', style: 'bold', outfit: 'none' }],
   pictures: [],
   size: 1,
   sound: true,
@@ -18,6 +18,8 @@ export const DEFAULTS = Object.freeze({
 const has = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
 const number = (v, lo, hi, fallback) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 const flag = (v, fallback) => (typeof v === 'boolean' ? v : fallback);
+/** A name fit to show: one line, no odd invisible characters, not too long. */
+const cleanName = (v) => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, MAX_NAME).join('').trim() : '');
 const safeId = (v) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(v);
 
 export function sanitize(input) {
@@ -25,7 +27,7 @@ export function sanitize(input) {
   const pictures = [];
   for (const p of Array.isArray(raw.pictures) ? raw.pictures : []) {
     if (!p || !safeId(p.id) || pictures.some((q) => q.id === p.id)) continue;
-    pictures.push({ id: p.id, name: String(p.name ?? 'My bird').slice(0, 40), faces: p.faces === 'left' ? 'left' : 'right' });
+    pictures.push({ id: p.id, name: String(p.name ?? 'My bird').slice(0, 40), faces: p.faces === 'left' ? 'left' : 'right', aspect: number(p.aspect, 0.05, 20, null) });
   }
   const flock = [];
   for (const b of Array.isArray(raw.flock) ? raw.flock : []) {
@@ -33,6 +35,7 @@ export function sanitize(input) {
     const known = has(SPECIES, b.species) || (isPicture(b.species) && pictures.some((p) => p.id === pictureId(b.species)));
     flock.push({
       id: b.id,
+      name: cleanName(b.name),
       species: known ? b.species : DEFAULTS.flock[0].species,
       style: has(STYLES, b.style) ? b.style : DEFAULTS.flock[0].style,
       outfit: has(OUTFITS, b.outfit) ? b.outfit : 'none',

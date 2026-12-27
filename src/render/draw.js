@@ -1,6 +1,6 @@
 // Paints one bird onto a canvas. The origin is the spot on the ground beneath it.
 
-import { SPECIES, STYLES } from '../shared/catalog.js';
+import { SPECIES, STYLES, pictureSize } from '../shared/catalog.js';
 import { Blob, Frame, Poly, Tube, bezier, clamp, depth, lerp, project, resolveShape, ring, vec, GROUND, RISE } from './rig.js';
 
 /** Space a bird can need around its ground point, in units, at size 1. */
@@ -823,13 +823,11 @@ export function drawBird(ctx, { species, outfit, style, pose, scale = 1 }) {
 export function drawPicture(ctx, image, { faces = 'right', state, time }) {
   const walk = clamp((state.speed || 0) / 30, 0, 1);
   const a = state.phase * Math.PI * 2;
-  const tall = 90;
-  const wide = Math.min(150, (image.width / image.height) * tall);
-  const high = (wide / image.width) * image.height;
+  const { wide, tall: high } = pictureSize(image.width / image.height);
   const held = state.mode === 'held' || state.mode === 'fall' ? 1 : 0;
   const asleep = state.mode === 'sleep';
   let tilt = Math.sin(a) * 0.13 * walk + clamp(state.swing || 0, -0.9, 0.9) + held * Math.sin(time * 22) * 0.1;
-  let hop = Math.abs(Math.sin(a)) * 5 * walk + (state.z || 0);
+  let hop = Math.abs(Math.sin(a)) * 5 * walk + (state.z || 0) * RISE;
   let squash = Math.sin(time * (asleep ? 1.5 : 2.4)) * (asleep ? 0.03 : 0.012);
   if (state.mode === 'happy') hop += Math.abs(Math.sin(state.t * 8.5)) * 9;
   if (state.mode === 'honk' || state.mode === 'greet') squash -= 0.09 * Math.abs(Math.sin(state.t * 9));

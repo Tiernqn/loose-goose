@@ -21,7 +21,7 @@ async function save(patch) {
   await loadPictures(data.pictures);
   render();
 }
-const editBird = (patch) => save({ flock: flock().map((b) => (b.id === bird().id ? { ...b, ...patch } : b)) });
+const editBird = (patch, id = bird().id) => save({ flock: flock().map((b) => (b.id === id ? { ...b, ...patch } : b)) });
 
 // ------------------------------------------------------------ small portraits
 
@@ -156,13 +156,15 @@ function renderFlock() {
       el.className = 'slot';
       el.innerHTML = '<input type="radio" name="slot">';
       s = { el, input: el.firstChild, portrait: portrait(el, b, { size: fit(47), y: 0.84, x: 0.47 }) };
-      s.input.addEventListener('change', () => {
+      s.input.addEventListener('change', async () => {
+        await saveName();
         chosen = b.id;
         render();
       });
       slots.set(b.id, s);
     }
-    s.input.setAttribute('aria-label', nameOf(b.species));
+    s.input.setAttribute('aria-label', b.name ? `${b.name}, ${nameOf(b.species)}` : nameOf(b.species));
+    s.el.title = b.name || nameOf(b.species);
     s.input.checked = b.id === chosen;
     s.portrait.show(b);
     $('slots').append(s.el);
@@ -177,18 +179,21 @@ function renderFlock() {
     $('slots').append(add);
   }
   $('remove').disabled = flock().length === 1;
-  $('plaque').textContent = `${flock().length} ${flock().length === 1 ? 'bird' : 'birds'} loose`;
+  const [only] = flock();
+  $('plaque').textContent = flock().length > 1 ? `${flock().length} birds loose` : `${only.name || '1 bird'} ${only.name ? 'is ' : ''}loose`;
+  $('star').setAttribute('aria-label', `Hear ${bird().name || 'this bird'}`);
 }
 
-function addBird() {
+async function addBird() {
+  await saveName();
   // Suggest one you don't have yet.
   const taken = new Set(flock().map((b) => b.species));
   const fresh = Object.keys(SPECIES).filter((s) => !taken.has(s));
   const species = fresh[Math.floor(Math.random() * fresh.length)] ?? 'farm';
   const id = crypto.randomUUID();
+  const { style } = bird();
   chosen = id;
-  const style = STYLES[bird().style] ? bird().style : 'bold';
-  save({ flock: [...flock(), { id, species, style, outfit: 'none' }] });
+  save({ flock: [...flock(), { id, name: '', species, style, outfit: 'none' }] });
 }
 
 $('remove').addEventListener('click', () => {
@@ -224,6 +229,29 @@ deleter.addEventListener('click', async () => {
   data = await goose.removePicture(pictureId(bird().species));
   render();
   toast('Picture deleted. Your original file hasn’t been touched.');
+});
+
+// ---------------------------------------------------------------------- name
+
+const nameBox = $('name');
+let typing = null; // { id, timer } while a name is waiting to be saved
+function saveName() {
+  if (!typing) return null;
+  const { id, timer } = typing;
+  clearTimeout(timer);
+  typing = null;
+  return flock().some((b) => b.id === id) ? editBird({ name: nameBox.value }, id) : null;
+}
+nameBox.addEventListener('input', () => {
+  clearTimeout(typing?.timer);
+  typing = { id: bird().id, timer: setTimeout(saveName, 250) };
+});
+nameBox.addEventListener('blur', async () => {
+  await saveName();
+  render(); // show it as it was saved
+});
+nameBox.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') nameBox.blur();
 });
 
 // -------------------------------------------------------------------- habits
@@ -317,6 +345,11 @@ function render() {
   const b = bird();
   const picture = isPicture(b.species) ? data.pictures.find((p) => p.id === pictureId(b.species)) : null;
   renderFlock();
+  // Leave the box alone while you're typing in it.
+  if (nameBox.dataset.bird !== b.id || document.activeElement !== nameBox) {
+    nameBox.dataset.bird = b.id;
+    nameBox.value = b.name;
+  }
   renderPictures();
   for (const [key, t] of tiles.species) {
     t.input.checked = key === b.species;

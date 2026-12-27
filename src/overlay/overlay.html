@@ -11,6 +11,12 @@
   body.holding { cursor: grabbing; }
   #ground, #birds { position: absolute; inset: 0; }
   #birds canvas { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+  #tag {
+    position: absolute; left: 0; top: 0; z-index: 40000; padding: 5px 10px 2px; pointer-events: none; white-space: nowrap; visibility: hidden;
+    font: 800 14px/1.2 "Overpass Variable", system-ui, sans-serif; color: #221d2b; background: #ffc72c; border: 2px solid #221d2b; border-radius: 6px;
+    box-shadow: 0 0 0 2.5px #ffc72c, 0 0 0 4.5px #221d2b;
+  }
+  #tag.on { visibility: visible; }
   .print, .crumb, .puff { position: absolute; left: 0; top: 0; pointer-events: none; }
   .crumb i { display: block; animation: fall .5s cubic-bezier(.4, 0, .9, .6) both, bounce .24s .5s ease-out; }
   @keyframes fall { from { translate: 0 -190px; rotate: -200deg; opacity: 0; } 25% { opacity: 1; } }
@@ -22,6 +28,7 @@
 <body>
 <div id="ground"></div>
 <div id="birds"></div>
+<div id="tag"></div>
 <script type="module" src="overlay.js"></script>
 </body>
 </html>

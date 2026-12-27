@@ -6,6 +6,8 @@ import { World } from './world.js';
 
 export const GROUND = 0.62; // walking up or down the screen covers less distance
 const RISE = 0.81;
+const TILT = 0.59; // the same camera tilt the drawing code uses
+const EASY = 5; // extra pixels round a bird, so small ones aren't fiddly
 const TAU = Math.PI * 2;
 const NAP_AFTER = 180; // seconds without mouse or keyboard
 const CRUMB_LIFE = 75;
@@ -32,6 +34,7 @@ export class Simulation {
     this.quietUntil = 20; // no unprompted honks until then
     this.nextChase = 40;
     this.cursor = { x: -1e5, y: -1e5, still: 10, moved: 0 };
+    this.pointed = { id: null, at: -99 }; // the last bird the mouse was on
     this.away = false;
   }
 
@@ -60,14 +63,14 @@ export class Simulation {
     Object.assign(this.settings, settings);
   }
 
-  /** flock: [{ id, species, style, outfit }]. Birds keep their place when edited. */
+  /** flock: [{ id, species, aspect? }]. Birds keep their place when edited. */
   setFlock(flock) {
     const wanted = flock.slice(0, MAX_BIRDS);
     for (const b of this.birds) {
       const config = wanted.find((c) => c.id === b.id);
       if (config) {
         b.species = config.species;
-        b.traits = traits(config.species);
+        b.traits = traits(config.species, config.aspect);
         if (b.dismissed) {
           b.dismissed = false;
           if (b.mode !== 'gone') this.start(b, 'idle', 0.3);
@@ -85,7 +88,7 @@ export class Simulation {
 
   hatch(config) {
     return {
-      id: config.id, species: config.species, traits: traits(config.species), seed: this.rng() * 1000,
+      id: config.id, species: config.species, traits: traits(config.species, config.aspect), seed: this.rng() * 1000,
       x: 0, y: 0, z: 0, vz: 0, vx: 0, vy: 0, heading: 0, speed: 0, phase: 0, step: 0,
       mode: 'gone', t: 0, until: 0.2 + this.rng() * 0.8, path: [], pace: 0, next: null, look: null, swing: 0,
       pats: 0, patAt: -99, emote: null, grab: null, touching: false, shy: false, dismissed: false, arriving: false,
@@ -190,11 +193,20 @@ export class Simulation {
     if (b.mode === 'gone') return false;
     const k = this.settings.size;
     const t = b.traits;
-    const cx = b.x + Math.cos(b.heading) * t.girth * 0.12 * k;
-    const lift = (b.z + t.height * 0.5) * RISE * k;
-    const rx = (Math.abs(Math.cos(b.heading)) * t.girth * 0.45 + t.girth * 0.75) * k;
-    const ry = (t.height * 0.5 * RISE + 10) * k;
-    return ((x - cx) / rx) ** 2 + ((y - (b.y - lift)) / ry) ** 2 <= 1;
+    const ground = b.y - b.z * RISE * k;
+    if (t.box) {
+      const halfWide = Math.max(16, (t.box.wide / 2) * k + EASY);
+      const halfTall = Math.max(16, (t.box.tall / 2) * k + EASY);
+      return Math.abs(x - b.x) <= halfWide && Math.abs(y - (ground - (t.box.tall / 2) * k)) <= halfTall;
+    }
+    const along = Math.cos(b.heading);
+    const across = Math.sin(b.heading);
+    const rx = (Math.abs(along) * t.girth * 0.3 + t.girth * 0.72) * k + EASY;
+    const ry = (t.tall / 2) * k + EASY;
+    if (((x - b.x) / rx) ** 2 + ((y - (ground - (t.tall / 2) * k)) / ry) ** 2 <= 1) return true;
+    return t.knobs.some(([forward, up, r]) => Math.hypot(
+      x - (b.x + along * forward * k), y - (ground + (across * forward * TILT - up * RISE) * k),
+    ) <= r * k + EASY);
   }
 
   /** The bird that would be clicked right now, if any. */
@@ -204,10 +216,22 @@ export class Simulation {
     return this.birds.filter((b) => b.touching && !b.shy).sort((a, b) => b.y - a.y)[0] ?? null;
   }
 
-  press() {
-    const b = this.hovered;
-    if (!b || b.mode === 'leave' || b.mode === 'fall') return false;
-    b.grab = { x: this.cursor.x, y: this.cursor.y, at: this.time, vx: 0, vy: 0, lifted: false };
+  /**
+   * The mouse button went down at this screen point. By the time we hear about it
+   * a quick hand may already have moved on, so go by the point, not the cursor.
+   */
+  press(at = this.cursor) {
+    if (this.birds.some((c) => c.grab)) return false;
+    const under = this.birds.filter((c) => !c.shy && this.touches(c, at.x, at.y)).sort((c, d) => d.y - c.y);
+    const now = this.hovered;
+    const recent = this.time - this.pointed.at < 0.3 ? this.birds.find((c) => c.id === this.pointed.id) : null;
+    const b = (under.includes(now) ? now : under[0]) ?? now ?? recent;
+    if (!b || b.mode === 'leave' || b.mode === 'gone') return false;
+    b.grab = { x: at.x, y: at.y, at: this.time, vx: 0, vy: 0, lifted: false };
+    if (b.mode === 'fall') { // caught in mid-air
+      b.grab.lifted = true;
+      this.start(b, 'held');
+    }
     return true;
   }
 
@@ -425,6 +449,7 @@ export class Simulation {
     if (this.crumbs.length !== before) this.emit('crumbs', null);
 
     for (const b of this.birds) this.updateTouch(b);
+    if (this.hovered) this.pointed = { id: this.hovered.id, at: this.time };
     for (const b of this.birds) this.updateBird(b, step);
     if (this.birds.some((b) => b.dismissed && b.mode === 'gone')) {
       this.birds = this.birds.filter((b) => !(b.dismissed && b.mode === 'gone'));
@@ -584,13 +609,13 @@ export class Simulation {
 
   /** Where on the ground a bird would have to stand to be under the cursor. */
   cursorSpot(b) {
-    return { x: this.cursor.x, y: this.cursor.y + b.traits.height * 0.5 * RISE * this.settings.size };
+    return { x: this.cursor.x, y: this.cursor.y + (b.traits.tall / 2) * this.settings.size };
   }
 
   /** How far away it must stay, as ground distance, for the cursor to miss it. */
   clearance(b) {
     const k = this.settings.size;
-    return Math.max(b.traits.girth * 1.35, (b.traits.height * 0.5 * RISE + 10) / GROUND) * k + 16;
+    return Math.max(b.traits.girth * 1.4, (b.traits.tall / 2) / GROUND) * k + 26;
   }
 
   /** Bend a direction of travel so it slides round an obstacle. */
@@ -689,7 +714,7 @@ export class Simulation {
     const c = this.cursor;
     const here = this.world.displayAt(b.x, b.y);
     const there = this.world.displayAt(c.x, c.y);
-    const footY = c.y + b.traits.middle * RISE * k * 0.6;
+    const footY = c.y + b.traits.hold * k * 0.6;
     const dx = c.x - b.x;
     const dy = (footY - b.y) / GROUND;
     const distance = Math.hypot(dx, dy);
@@ -729,7 +754,7 @@ export class Simulation {
     const lift = 26;
     // Hang from just above the middle of the body.
     const tx = c.x;
-    const ty = c.y + (lift + t.middle + 8) * RISE * k;
+    const ty = c.y + (lift * RISE + t.hold) * k;
     const pull = 1 - Math.exp(-26 * dt);
     const nx = b.x + (tx - b.x) * pull;
     const ny = b.y + (ty - b.y) * pull;

@@ -46,7 +46,13 @@ export class PictureShelf {
     const id = randomUUID();
     fs.mkdirSync(this.dir, { recursive: true });
     fs.writeFileSync(this.file(id), image.crop(area).toPNG());
-    return { id, name: path.parse(source).name.slice(0, 40), faces: 'right' };
+    return { id, name: path.parse(source).name.slice(0, 40), faces: 'right', aspect: area.width / area.height };
+  }
+
+  /** Width divided by height, for pictures saved before that was recorded. */
+  aspect(id) {
+    const { width, height } = nativeImage.createFromPath(this.file(id)).getSize();
+    return width && height ? width / height : 1;
   }
 
   remove(id) {

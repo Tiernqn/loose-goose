@@ -157,14 +157,30 @@ export const STYLES = {
 };
 
 export const MAX_BIRDS = 5;
+export const MAX_NAME = 20;
 export const PICTURE_PREFIX = 'picture:';
 export const isPicture = (species) => typeof species === 'string' && species.startsWith(PICTURE_PREFIX);
 export const pictureId = (species) => species.slice(PICTURE_PREFIX.length);
 
-/** Facts the simulation needs about a kind of bird, including imported pictures. */
-export function traits(species) {
+const RISE = 0.81; // how much of a bird's height shows on screen, given the camera tilt
+
+/** How big a picture is drawn, in units, from its width divided by its height. */
+export function pictureSize(aspect) {
+  const wide = Math.min(150, aspect * 90);
+  return { wide, tall: wide / aspect };
+}
+
+/**
+ * Facts the simulation needs about a kind of bird, including imported pictures.
+ * `tall` is its height as drawn, and `hold` is where it hangs from when carried.
+ */
+export function traits(species, aspect = 1) {
   if (isPicture(species)) {
-    return { move: 'waddle', voice: 'honk', word: 'HONK!', mass: 0.9, height: 90, middle: 45, girth: 40, stride: 40, reach: 34, prints: false, small: false };
+    const { wide, tall } = pictureSize(aspect);
+    return {
+      move: 'waddle', voice: 'honk', word: 'HONK!', mass: 0.9, height: 90, tall, hold: tall / 2, box: { wide, tall },
+      girth: Math.max(30, wide / 2), stride: 40, reach: Math.max(20, wide * 0.42), prints: false, small: false,
+    };
   }
   const s = SPECIES[species] ?? SPECIES.farm;
   const g = s.geom;
@@ -174,7 +190,13 @@ export function traits(species) {
     word: s.word,
     mass: g.mass,
     height: g.bodyZ + g.head.at[2] + g.head.size[2],
-    middle: g.bodyZ,
+    tall: (g.bodyZ + g.head.at[2] + g.head.size[2]) * RISE,
+    hold: (g.bodyZ + 8) * RISE,
+    // Round areas, as [forward, up, radius], that count as touching the bird.
+    knobs: [
+      [g.head.at[0] + 5, g.bodyZ + g.head.at[2] + 3, g.head.size[2] * 1.75],
+      [g.tail.to[0] + 6, g.bodyZ + g.tail.to[2], 13],
+    ],
     girth: g.body[0] + 8,
     stride: g.leg ? (g.bodyZ + g.leg.hip[2]) * 1.4 : 34,
     reach: g.head.at[0] + g.bill.length + 4,
