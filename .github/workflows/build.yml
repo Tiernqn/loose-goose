@@ -50,11 +50,20 @@ jobs:
           test -f "$RUNNER_TEMP/goose/settings.json"
           if grep -iE "uncaught|unhandled|cannot find module" "$RUNNER_TEMP/goose.log"; then exit 1; fi
           kill "$pid"
+      - name: Check the menu, dragging and names on a Mac
+        if: matrix.name == 'mac'
+        run: |
+          for check in tray flick names settings; do
+            echo "== $check"
+            npx electron tools/smoke.js "$RUNNER_TEMP/checks" "$check"
+          done
       - uses: actions/upload-artifact@v7
         if: always() && matrix.name == 'mac'
         with:
           name: mac-screenshot
-          path: ${{ runner.temp }}/screen.png
+          path: |
+            ${{ runner.temp }}/screen.png
+            ${{ runner.temp }}/checks/*.png
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v7

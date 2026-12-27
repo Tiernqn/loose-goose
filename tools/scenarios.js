@@ -47,6 +47,25 @@ export const scenarios = {
     await shoot(win, 'settings-small');
   },
 
+  // The goose by the clock is the only way in, so it has to be there.
+  async tray({ goose, wait }) {
+    goose.start();
+    await wait(1500);
+    const { width, height } = goose.tray.getBounds();
+    console.log(`     icon by the clock is ${width}x${height}`);
+    expect(width > 0 && height > 0, 'the goose shows by the clock');
+    const labels = goose.menu().items.filter((i) => i.type !== 'separator').map((i) => i.label);
+    console.log('     menu:', labels.join(', '));
+    expect(labels.length >= 5 && labels.every(Boolean), 'its menu is filled in');
+    goose.menu().items.find((i) => i.label.startsWith('Hide')).click();
+    expect(goose.hidden === true, 'the menu can hide the birds');
+    goose.menu().items.find((i) => i.label.startsWith('Bring')).click();
+    expect(goose.hidden === false, 'and bring them back');
+    goose.menu().items.find((i) => i.label.startsWith('Flock')).click();
+    await wait(1200);
+    expect(goose.settingsWindow?.isVisible(), 'and open the settings window');
+  },
+
   // Everything about the see-through window, using a pretend cursor.
   async desktop({ goose, screen, wait, shoot }) {
     const koffi = createRequire(import.meta.url)('koffi');

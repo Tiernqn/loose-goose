@@ -409,7 +409,7 @@ export class LooseGoose {
     nativeTheme.themeSource = 'light';
     const win = new BrowserWindow({
       width: 980, height: 700, minWidth: 780, minHeight: 560, show: false, title: 'Loose Goose', backgroundColor: '#6fa84f',
-      autoHideMenuBar: true, icon: isMac ? undefined : path.join(src, 'assets', 'icon.png'),
+      autoHideMenuBar: true, ...(isMac ? {} : { icon: path.join(src, 'assets', 'icon.png') }),
       webPreferences: { preload: path.join(import.meta.dirname, 'preload-settings.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
     });
     win.removeMenu?.();
